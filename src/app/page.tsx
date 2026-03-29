@@ -12,9 +12,14 @@ import {
   Info,
   Clock,
   AlertTriangle,
-  CheckCircle2
+  CheckCircle2,
+  Link2,
+  Upload,
+  Cpu,
+  FileText
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
+import Link from 'next/link'
 
 // --- Mock Data ---
 const USER_PORTFOLIO = [
@@ -33,6 +38,9 @@ const ET_NEWS_FEED = [
 export default function SentinelDashboard() {
   const [step, setStep] = useState(0) // 0: Idle, 1: Scanning, 2: Found Signal, 3: Calculating, 4: Suggestion
   const [logs, setLogs] = useState<string[]>(["[SCOUT]: System Active. Waiting for ET Market Signals..."])
+  const [isConnectModalOpen, setIsConnectModalOpen] = useState(false)
+  const [isConnecting, setIsConnecting] = useState(false)
+  const [connectedBroker, setConnectedBroker] = useState<string | null>(null)
 
   const MARKET_INDICES = [
     { name: "SENSEX", price: "73,583.22", change: "-1,690.23", changePct: "-2.24%", variant: 'down' },
@@ -84,29 +92,127 @@ export default function SentinelDashboard() {
          </div>
       </div>
 
+      {/* Portfolio Connection Modal */}
+      <AnimatePresence>
+        {isConnectModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="glass-card max-w-md w-full p-8 space-y-6 border-accent/20 relative"
+            >
+              <div className="flex justify-between items-start">
+                <div>
+                  <h2 className="text-2xl font-bold flex items-center gap-2">
+                    <Link2 className="text-accent" /> CONNECT DATA
+                  </h2>
+                  <p className="text-xs text-slate-500 font-mono mt-1">SECURE ENCRYPTED BRIDGE</p>
+                </div>
+                <button onClick={() => setIsConnectModalOpen(false)} className="text-slate-500 hover:text-white transition-colors">✕</button>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                {[
+                  { name: 'Zerodha Kite', icon: 'K', color: '#ec3e31' },
+                  { name: 'Upstox', icon: 'U', color: '#41338a' },
+                  { name: 'Groww', icon: 'G', color: '#00d09c' },
+                  { name: 'Angel One', icon: 'A', color: '#2558f5' }
+                ].map(broker => (
+                  <button 
+                    key={broker.name}
+                    onClick={() => {
+                      setIsConnecting(true)
+                      setTimeout(() => {
+                        setIsConnecting(false)
+                        setIsConnectModalOpen(false)
+                        setConnectedBroker(broker.name)
+                        setLogs(prev => [...prev, `✅ [SYSTEM]: Secure Tunnel Established with ${broker.name}.`])
+                      }, 2000)
+                    }}
+                    className="p-4 rounded-xl border border-slate-800 bg-slate-900/50 hover:border-accent hover:bg-accent/5 transition-all text-center group relative overflow-hidden"
+                  >
+                    <div 
+                      className="w-10 h-10 rounded-full mx-auto mb-2 flex items-center justify-center font-bold text-white group-hover:scale-110 transition-transform"
+                      style={{ backgroundColor: broker.color }}
+                    >
+                      {broker.icon}
+                    </div>
+                    <span className="text-[10px] font-bold tracking-tight uppercase">{broker.name}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative py-2">
+                <div className="absolute inset-x-0 top-1/2 h-px bg-slate-800" />
+                <span className="relative z-10 bg-[#0f172a] px-3 left-1/2 -translate-x-1/2 text-[9px] text-slate-500 font-mono tracking-widest uppercase">Alternative</span>
+              </div>
+
+              <div className="p-6 border-2 border-dashed border-slate-800 rounded-2xl text-center hover:border-accent/40 cursor-pointer group transition-colors bg-slate-900/20">
+                 <Upload className="mx-auto text-slate-600 mb-2 group-hover:text-accent transition-colors" size={24} />
+                 <span className="text-[10px] text-slate-400 font-mono uppercase tracking-wider">Drag & Drop CAS / CSV Statement</span>
+              </div>
+
+              {isConnecting && (
+                <motion.div 
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center rounded-2xl gap-4 z-20"
+                >
+                   <Cpu className="text-accent animate-spin" size={48} />
+                   <div className="text-center">
+                     <span className="text-accent font-mono animate-pulse tracking-widest text-xs block">ENCRYPTING_SYNC_IN_PROGRESS...</span>
+                     <span className="text-[10px] text-slate-500 font-mono block mt-2">AES-256 BIT TRANSFER</span>
+                   </div>
+                </motion.div>
+              )}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
       {/* Header */}
-      <header className="flex justify-between items-center">
+      <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <ShieldCheck className="text-accent" size={32} />
-            <h1 className="text-3xl font-extrabold tracking-tight">ET-SENTINEL <span className="text-xs font-mono opacity-50 uppercase tracking-widest pl-2 font-light">v1.2 // Autonomous Guardian</span></h1>
+            <h1 className="text-3xl font-extrabold tracking-tight italic">ET-SENTINEL <span className="text-xs font-mono opacity-50 uppercase tracking-widest pl-2 font-normal not-italic">v1.2 // PROTOTYPE</span></h1>
           </div>
-          <p className="text-slate-400 font-light pl-10">Monitoring <span className="text-accent">economictimes.com</span> for your financial safety.</p>
+          <p className="text-slate-400 font-light pl-10 text-sm">Monitoring <span className="text-accent">economictimes.com</span> for your financial safety.</p>
         </div>
         <div className="flex items-center gap-4">
+          <Link href="/audit" className="flex items-center gap-2 px-4 py-2 rounded-full border border-slate-800 hover:bg-slate-800 transition-colors text-xs font-mono text-slate-400">
+            <FileText size={14} /> LOGS
+          </Link>
+          
+          <div className="h-8 w-px bg-slate-800 mx-2 hidden md:block" />
+
           <div className="flex flex-col items-end">
-             <span className="text-xs font-mono text-accent flex items-center gap-1">
-                <div className="w-2 h-2 rounded-full bg-accent animate-pulse" /> SYSTEM READY
+             <span className="text-[10px] font-mono text-accent flex items-center gap-2">
+                <div className={`w-2 h-2 rounded-full ${connectedBroker ? 'bg-green-500 animate-pulse' : 'bg-accent animate-pulse'}`} /> 
+                {connectedBroker ? `SYNCED: ${connectedBroker.toUpperCase()}` : 'SYSTEM READY'}
              </span>
-             <span className="text-[10px] text-slate-500 font-mono tracking-widest">TRACE_ID: 8B-72X-91</span>
+             <span className="text-[9px] text-slate-500 font-mono tracking-widest">TRACE_ID: 8B-72X-91</span>
           </div>
-          <button 
-            onClick={startAnalysis}
-            className="btn-sentinel flex items-center gap-2 h-12"
-            disabled={step > 0 && step < 4}
-          >
-            {step === 0 ? "SCAN PORTFOLIO" : step < 4 ? <Activity className="animate-spin" /> : "SCAN AGAIN"}
-          </button>
+
+          <div className="flex gap-3">
+            {!connectedBroker && (
+              <button 
+                onClick={() => setIsConnectModalOpen(true)}
+                className="px-6 py-2 bg-white text-black rounded-full text-xs font-bold hover:bg-accent transition-colors flex items-center gap-2 shadow-[0_0_20px_rgba(255,255,255,0.1)]"
+              >
+                <Link2 size={14} /> CONNECT
+              </button>
+            )}
+            
+            <button 
+              onClick={startAnalysis}
+              className="btn-sentinel flex items-center gap-2 h-10 px-6 text-sm"
+              disabled={step > 0 && step < 4}
+            >
+              {step === 0 ? "SCAN PORTFOLIO" : step < 4 ? <Activity className="animate-spin" size={16} /> : "RESYNC SCENE"}
+            </button>
+          </div>
         </div>
       </header>
 
